@@ -1,0 +1,21 @@
+# 依赖 / 构建产物
+node_modules/
+dist/
+build/
+.vite/
+unpackage/
+
+# 压缩包与备份（源码已在仓库内，不再提交打包文件）
+*.zip
+*.rar
+*.7z
+*.bak
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.log
