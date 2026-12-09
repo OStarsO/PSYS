@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>像素打靶 · 3D 抽分射击系统</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <h1>▮ 像素打靶 · 3D 抽分射击系统</h1>
+      <div id="hud">
+        <button id="modeSingleBtn" class="pixel-btn small active" title="单人模式：成绩只记个人">单人</button>
+        <button id="modeTeamBtn" class="pixel-btn small" title="队伍模式；再点一次可选择当前计分队伍">队伍</button>
+        <select id="shooterSel" class="pixel-input hud-select" title="选择射手"></select>
+        <select id="teamSel" class="pixel-input hud-select" hidden title="选择当前计分队伍"></select>
+        <span class="badge stat">本次 <b id="statLast">—</b></span>
+        <span class="badge stat">次数 <b id="statCount">0</b></span>
+        <span class="badge stat">累计 <b id="statTotal">0</b></span>
+        <span id="roundBadge" class="badge" hidden>第 1 轮</span>
+        <button id="lbBtn" class="pixel-btn small" title="打开排行榜">🏆 <span id="lbTop">榜首:—</span></button>
+        <button id="helpBtn" class="pixel-btn small" title="帮助与快捷键">❓</button>
+        <button id="muteBtn" class="pixel-btn small" title="静音切换">🔊</button>
+        <span id="probStatus" class="badge">总和: --%</span>
+        <button id="settingsBtn" class="pixel-btn small" title="打开/关闭设置">⚙ 设置</button>
+      </div>
+    </header>
+
+    <!-- 左侧伸缩名单面板 -->
+    <div id="rosterPanel" class="roster-panel">
+      <div class="panel-box">
+        <h2>roster / 名单</h2>
+        <div class="opt-row">
+          <input type="text" id="rosterName" class="pixel-input" placeholder="输入姓名" maxlength="12">
+          <button id="rosterAddBtn" class="pixel-btn small">＋添加</button>
+        </div>
+        <div id="rosterList" class="roster-list"></div>
+        <div class="opt-row">
+          <button id="rosterRandBtn" class="pixel-btn small">🎲 随机添加</button>
+          <button id="rosterResetBtn" class="pixel-btn small">重置名单</button>
+        </div>
+        <button id="viewToggleBtn" class="pixel-btn small wide" hidden>🛡 切换到队伍管理</button>
+        <button id="importBtn" class="pixel-btn small wide">📥 批量导入名单</button>
+        <button id="teamMgrBtn" class="pixel-btn small wide" hidden>🛡 新建 / 管理队伍</button>
+        <p class="tip">点击射手行选中；射击得分记入选中射手名下。</p>
+      </div>
+    </div>
+    <div id="sideTabs" class="side-tabs">
+      <button id="rosterTab" class="roster-tab" title="打开/收起名单">📋 名单</button>
+      <button id="ledgerTab" class="roster-tab" title="打开/收起分数流水">📜 流水</button>
+      <button id="statsBtn" class="roster-tab" title="统计与成长">📊 统计</button>
+    </div>
+
+    <!-- 左侧伸缩统计面板 -->
+    <div id="statsPanel" class="roster-panel">
+      <div class="panel-box">
+        <h2>stats / 统计与成长</h2>
+        <div id="statsBody" class="stats-body"></div>
+      </div>
+    </div>
+
+    <!-- 左侧伸缩分数流水面板 -->
+    <div id="ledgerPanel" class="roster-panel">
+      <div class="panel-box">
+        <h2>ledger / 分数流水</h2>
+        <div id="ledgerList" class="ledger-list"></div>
+        <button id="exportBtn" class="pixel-btn small wide">📊 导出成绩 Excel（3 表）</button>
+        <p class="tip">记录所有射手的每一次得分变动，按时间倒序排列。导出为逐发明细（Excel 可直接打开）。</p>
+      </div>
+    </div>
+
+    <!-- 排行榜弹出面板（分数区域入口） -->
+    <div id="lbPop" class="settings-pop lb-pop">
+      <div class="panel-box">
+        <h2>leaderboard / 排行榜</h2>
+        <div class="opt-row">
+          <button id="lbModeScore" class="pixel-btn small lb-mode active">分数榜</button>
+          <button id="lbModeLuck" class="pixel-btn small lb-mode">运气榜</button>
+        </div>
+        <div id="lbList" class="roster-list"></div>
+        <p class="tip">分数榜：总分高者靠前；运气榜：平均分高（次数少且分数高）者靠前。</p>
+      </div>
+    </div>
+
+    <!-- 设置弹出面板（概率设置 + 选项） -->
+    <div id="settingsPop" class="settings-pop">
+      <div class="panel-box">
+        <h2>probability / 概率设置</h2>
+        <div id="probInputs"></div>
+        <p id="probMsg" class="prob-msg">—</p>
+        <div id="normalizeBar" class="normalize-bar">
+          <button id="normalizeBtn" class="pixel-btn small">归一化（等比缩放）</button>
+          <button id="fixBtn" class="pixel-btn small">修正（扣最大项）</button>
+          <button id="areaBtn" class="pixel-btn small" title="按靶面各环的几何面积生成概率">按靶面面积</button>
+        </div>
+        <button id="applyBtn" class="pixel-btn small wide">应用概率配置</button>
+      </div>
+
+      <div class="panel-box">
+        <h2>settings / 选项</h2>
+        <div class="opt-row">
+          <label>动画速度</label>
+          <input type="range" id="speedRange" min="0.5" max="2" step="0.1" value="1">
+          <span id="speedVal" class="opt-val">1.0x</span>
+        </div>
+          <div class="opt-row">
+            <label>环境音量</label>
+            <input type="range" id="ambVolRange" min="0" max="1" step="0.05" value="0.5">
+            <span id="ambVolVal" class="opt-val">50%</span>
+          </div>
+        <div class="opt-row">
+          <label>结果展示</label>
+          <select id="dispMode" class="pixel-input select">
+            <option value="card">结算卡片（推荐默认）</option>
+            <option value="banner">顶部横幅</option>
+            <option value="none">仅更新统计</option>
+          </select>
+        </div>
+        <div class="opt-row">
+          <label>音效音量</label>
+          <input type="range" id="sfxVolRange" min="0" max="1" step="0.05" value="0.8">
+          <span id="sfxVolVal" class="opt-val">80%</span>
+        </div>
+        <div class="opt-row">
+          <label>快速模式</label>
+          <input type="checkbox" id="fastModeChk" class="pixel-chk">
+          <span class="opt-val">1.8x 动画</span>
+        </div>
+        <div class="panel-box" style="margin-top:8px;">
+          <h2>✨ 画质增强（默认关闭，按需开启）</h2>
+          <div class="opt-row">
+            <label>高分辨率渲染</label>
+            <input type="checkbox" id="hqResChk" class="pixel-chk">
+            <span class="opt-val">缓冲 ×2，更清晰</span>
+          </div>
+          <div class="opt-row">
+            <label>抗锯齿</label>
+            <input type="checkbox" id="hqAaChk" class="pixel-chk">
+            <span class="opt-val">平滑边缘</span>
+          </div>
+          <div class="opt-row">
+            <label>真实光影</label>
+            <input type="checkbox" id="hqLightChk" class="pixel-chk">
+            <span class="opt-val">实时阴影，老机慎开</span>
+          </div>
+          <div class="opt-row">
+            <label>色彩增强</label>
+            <input type="checkbox" id="hqColorChk" class="pixel-chk">
+            <span class="opt-val">更鲜艳，零开销</span>
+          </div>
+        </div>
+        <button id="resetStatsBtn" class="pixel-btn small wide danger" title="重置所有射手的分数与统计数据（名单保留）">⚠ 重置分数（所有人，名单保留）</button>
+        <p class="tip">推荐默认：动画 1.0x + 结算卡片。</p>
+      </div>
+
+      <div class="panel-box">
+        <h2>fun / 娱乐选项</h2>
+        <button id="auto10Btn" class="pixel-btn small wide">💥 10 连发（齐射 10 颗子弹）</button>
+        <p class="tip">一次同时发射 10 颗子弹，相机保持不动；界面只显示总得分，内部按每颗子弹分别记账。</p>
+        <div id="fireProgress" class="fire-progress" hidden>齐射中…</div>
+      </div>
+
+      <div class="panel-box">
+        <h2>classroom / 课堂</h2>
+        <div class="opt-row">
+          <label>回合制</label>
+          <input type="checkbox" id="roundsChk" class="pixel-chk">
+          <span class="opt-val">每轮每人 1 发</span>
+        </div>
+        <div class="opt-row">
+          <label>PIN 锁</label>
+          <input type="text" id="pinInput" class="pixel-input" placeholder="4 位数字" maxlength="4" style="width:80px">
+          <button id="pinBtn" class="pixel-btn small">锁定</button>
+        </div>
+        <p class="tip" id="pinTip">设置 PIN 后概率配置将被锁定，需 PIN 解锁。</p>
+      </div>
+
+      <div class="panel-box">
+        <h2>activity / 活动场次</h2>
+        <div class="opt-row">
+          <select id="actSel" class="pixel-input select" style="flex:1"></select>
+        </div>
+        <div class="opt-row">
+          <button id="actNewBtn" class="pixel-btn small">＋新建场次</button>
+          <button id="actExportBtn" class="pixel-btn small">导出本场报告</button>
+        </div>
+        <div class="opt-row">
+          <button id="actRenameBtn" class="pixel-btn small">✏️ 重命名</button>
+          <button id="actDeleteBtn" class="pixel-btn small danger">🗑 删除场次</button>
+        </div>
+        <button id="actLogBtn" class="pixel-btn small wide">导出抽签日志</button>
+      </div>
+    </div>
+
+    <main id="layout">
+      <!-- 3D 视口 -->
+      <section id="viewport">
+        <div id="canvasBox"></div>
+        <div id="resultBanner" class="banner"></div>
+
+        <div id="resultCard" class="result-card">
+          <button id="cardClose" class="card-close" title="关闭结算卡片">✕</button>
+          <div class="result-title">★ 命中结算 ★</div>
+          <div id="resultScore" class="result-score">0 分</div>
+          <div id="resultMeta" class="result-meta"></div>
+          <div id="teamBreakdown" class="team-breakdown" hidden></div>
+        </div>
+
+        <div id="hint" class="hint">拖拽旋转视角 · 滚轮缩放</div>
+
+        <!-- 空名单提示（名单为空时显示，点击可打开名单面板） -->
+        <div id="rosterHint" class="roster-hint">
+          <div class="rh-title">⚠ 名单为空</div>
+          <div class="rh-sub">点击左侧「📋 名单」添加射手后再开始射击</div>
+        </div>
+
+        <div id="fireBar">
+          <button id="fireBtn" class="pixel-btn primary">开始射击</button>
+          <button id="skipBtn" class="pixel-btn" hidden>⏩ 跳过动画</button>
+          <button id="resetViewBtn" class="pixel-btn">复位视角</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 成就通知：仿 Steam 右下角卡片（不遮挡左侧按钮/顶栏） -->
+  <div id="achvStack" class="achv-wrap"></div>
+
+  <!-- 全局提示 toast（可带撤销按钮） -->
+  <div id="toast" class="toast">
+    <span id="toastMsg"></span>
+    <button id="toastAct" class="pixel-btn small">撤销</button>
+  </div>
+
+  <!-- 破坏性操作确认弹窗 -->
+  <div id="confirmMask" class="confirm-mask">
+    <div class="confirm-box">
+      <div class="confirm-title">⚠ 请确认</div>
+      <div id="confirmMsg" class="confirm-msg"></div>
+      <div class="confirm-actions">
+        <button id="confirmCancel" class="pixel-btn small">取消</button>
+        <button id="confirmOk" class="pixel-btn small danger">确认执行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用弹窗（统计 / 导入 / 帮助 / 本轮排名 / 新手引导） -->
+  <div id="modalMask" class="confirm-mask">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span id="modalTitle">标题</span>
+        <button id="modalClose" class="pixel-btn small">✕</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+      <div id="modalActions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <script src="libs/three.min.js"></script>
+  <script src="js/probability.js"></script>
+  <script src="js/xlsx-lite.js"></script>
+  <script src="js/voxel.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script>
+    // 错误兜底：直接显示在页面上（file:// 下跨文件错误会被浏览器遮蔽，用 try/catch 获取完整信息）
+    function showError(msg) {
+      var el = document.getElementById('hint');
+      if (el) { el.textContent = '错误: ' + msg; el.style.color = '#d95763'; }
+      else { alert('初始化错误: ' + msg); }
+    }
+    window.onerror = function (msg, src, line) {
+      showError(msg + ' @' + (src || '').split('/').pop() + ':' + line);
+    };
+    try {
+      SD.Game.init(document.getElementById('canvasBox'));
+      SD.UI.init();
+    } catch (e) {
+      showError((e && e.stack) ? e.stack.split('\n').slice(0, 3).join(' | ') : String(e));
+    }
+  </script>
+</body>
+</html>
